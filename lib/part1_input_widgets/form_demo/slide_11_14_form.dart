@@ -10,7 +10,7 @@
 // Run: press F5 and choose "Slides 11-14: Form and validation" in the Run and Debug list, or use the menu.
 // ============================================================================
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'validators.dart';
 
 void main() => runApp(const MainApp());

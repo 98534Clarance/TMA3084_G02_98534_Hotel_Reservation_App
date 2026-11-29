@@ -7,8 +7,8 @@
 // Run: press F5 and choose "Slides 31-32: CupertinoAlertDialog" in the Run and Debug list, or use the menu.
 // ============================================================================
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() => runApp(const MainApp());
 

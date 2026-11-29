@@ -6,7 +6,7 @@
 // Run: press F5 and choose "Slide 25: Switch" in the Run and Debug list, or use the menu.
 // ============================================================================
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() => runApp(const MainApp());
 
