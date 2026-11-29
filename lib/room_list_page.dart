@@ -19,65 +19,102 @@ class RoomListPage extends StatefulWidget {
 
 class _RoomListPageState extends State<RoomListPage> {
   late final List<RoomType> _rooms;
+  bool _showSummary = false;
 
   @override
   void initState() {
     super.initState();
     _rooms = buildRooms(widget.preferred);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _showSummary = true);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Choose Your Room')),
+      appBar: AppBar(
+        title: const Text('Choose Your Room'),
+        centerTitle: true,
+        backgroundColor: Colors.indigo,
+        foregroundColor: Colors.white,
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Card(
-            color: Colors.indigo.shade50,
-            elevation: 2,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(
-                'Check-in: ${widget.checkIn} | Guests: ${widget.guests}',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.indigo.shade900,
+          AnimatedOpacity(
+            duration: const Duration(milliseconds: 600),
+            curve: Curves.easeOut,
+            opacity: _showSummary ? 1 : 0,
+            child: Card(
+              color: Colors.indigo.shade50,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.receipt_long, color: Colors.indigo.shade700),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Your stay',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.indigo.shade900,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Check-in: ${widget.checkIn} | Guests: ${widget.guests}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: Colors.indigo.shade900,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
           const SizedBox(height: 16),
 
-          Material(
-            elevation: 2,
-            color: Theme.of(context).colorScheme.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(4),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var index = 0; index < _rooms.length; index++) ...[
-                  ListTile(
-                    leading: Icon(_rooms[index].icon, color: Colors.indigo),
-                    title: Text(_rooms[index].name),
-                    trailing: Icon(
-                      _rooms[index].isExpanded
-                          ? Icons.expand_less
-                          : Icons.expand_more,
+          ExpansionPanelList(
+            animationDuration: const Duration(milliseconds: 300),
+            expansionCallback: (int index, bool isExpanded) {
+              setState(() => _rooms[index].isExpanded = isExpanded);
+            },
+            children: _rooms.map<ExpansionPanel>((RoomType room) {
+              return ExpansionPanel(
+                isExpanded: room.isExpanded,
+                canTapOnHeader: true,
+                headerBuilder: (context, isExpanded) {
+                  return ListTile(
+                    leading: Icon(room.icon, color: Colors.indigo),
+                    title: Text(room.name),
+                    subtitle: Text(
+                      'RM ${room.pricePerNight} / night',
+                      style: TextStyle(
+                        color: Colors.indigo.shade700,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                    onTap: () => setState(() {
-                      _rooms[index].isExpanded = !_rooms[index].isExpanded;
-                    }),
-                  ),
-                  if (_rooms[index].isExpanded)
-                    ListTile(title: Text(_rooms[index].description)),
-                  if (index < _rooms.length - 1) const Divider(height: 1),
-                ],
-              ],
-            ),
+                  );
+                },
+                body: Padding(
+                  padding: const EdgeInsets.fromLTRB(72, 0, 16, 16),
+                  child: Text(room.description),
+                ),
+              );
+            }).toList(),
           ),
         ],
       ),

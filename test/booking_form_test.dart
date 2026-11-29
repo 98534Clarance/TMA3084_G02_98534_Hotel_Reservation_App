@@ -13,6 +13,17 @@ Future<void> pumpForm(WidgetTester tester) async {
 Finder field(String label) => find.widgetWithText(TextFormField, label);
 
 void main() {
+  testWidgets('booking form displays its introduction and grouped sections', (
+    tester,
+  ) async {
+    await pumpForm(tester);
+
+    expect(find.text('Plan your stay'), findsOneWidget);
+    expect(find.text('Guest details'), findsOneWidget);
+    expect(find.text('Stay preferences'), findsOneWidget);
+    expect(find.text('Hotel policy'), findsOneWidget);
+  });
+
   testWidgets('AC1: empty form shows an error for every required field', (
     tester,
   ) async {
@@ -61,6 +72,10 @@ void main() {
     await tester.tap(find.byType(CheckboxListTile));
     await tester.pump();
     await tester.tap(find.text('Reserve'));
+    await tester.pump();
+
+    expect(find.text('Form Submitted Successfully'), findsOneWidget);
+
     await tester.pumpAndSettle();
 
     expect(find.text('Choose Your Room'), findsOneWidget);

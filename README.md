@@ -9,7 +9,10 @@ A Flutter app for TMA3084 Software Engineering Laboratory, Lab 06, Lesson 08. It
 - Booking form with guest name, phone number, check-in date, guest count, room preference, breakfast option, and policy acceptance.
 - Validation for required name, phone, check-in date, and policy acceptance. The shared validator module also includes email validation.
 - Date selection from today through the next 365 days.
-- Room list showing the selected preference expanded, with expandable room details.
+- A highlighted booking introduction and grouped guest, stay-preference, and policy sections.
+- Room list showing the selected preference expanded, with room prices displayed per night.
+- A styled stay summary showing the selected check-in date and guest count.
+- Animated success banner, room-panel expansion, and booking-summary fade-in.
 - Separate widget examples for input controls, dialogs, bottom sheets, expansion panels, and snack bars.
 
 ## Requirements
