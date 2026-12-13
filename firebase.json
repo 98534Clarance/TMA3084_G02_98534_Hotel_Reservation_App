@@ -1,0 +1,30 @@
+{
+  "database": {
+    "rules": "database.rules.json"
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "tma3084-hotel-reservation",
+          "appId": "1:1022799098855:android:6f683276fe9cea61170342",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "tma3084-hotel-reservation",
+          "configurations": {
+            "android": "1:1022799098855:android:6f683276fe9cea61170342",
+            "macos": "1:1022799098855:ios:151c036f22088e0f170342",
+            "web": "1:1022799098855:web:b863fcad8e8e9bed170342",
+            "windows": "1:1022799098855:web:997983a2ccf27427170342"
+          }
+        }
+        }
+      }
+    }
+  }
