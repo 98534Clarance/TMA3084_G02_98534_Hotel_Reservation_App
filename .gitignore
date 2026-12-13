@@ -31,3 +31,12 @@ coverage/
 **/android/.gradle/
 *.jks
 *.keystore
+
+# Local secrets and configuration
+env.json
+.env
+.env.*
+!.env.example
+!.env.example.*
+*service-account*.json
+*firebase-adminsdk*.json

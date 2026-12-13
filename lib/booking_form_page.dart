@@ -1,4 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:hotel_reservation_app/firebase_ai_service.dart';
+import 'package:hotel_reservation_app/screens/ai_screen.dart';
+import 'package:hotel_reservation_app/screens/login_screen.dart';
+import 'package:hotel_reservation_app/screens/profile_screen.dart';
+import 'package:hotel_reservation_app/screens/service_page.dart';
+import 'package:hotel_reservation_app/services/auth_service.dart';
+
 import 'validators.dart';
 import 'room_type.dart';
 import 'room_list_page.dart';
@@ -24,6 +32,47 @@ class _BookingFormPageState extends State<BookingFormPage> {
   String? _dateError;
   String? _policyError;
   bool _showSuccessBanner = false;
+
+  void _openServices() {
+    final userId = AuthService().currentUser?.uid;
+    if (userId == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please sign in again.')));
+      return;
+    }
+
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(builder: (_) => ServicePage(userId: userId)),
+    );
+  }
+
+  void _openAi() {
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => AiScreen(service: FirebaseAiService()),
+      ),
+    );
+  }
+
+  Future<void> _logout() async {
+    try {
+      await AuthService().logout();
+      if (!mounted) return;
+
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+        (_) => false,
+      );
+    } on FirebaseAuthException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Could not log out.')));
+    }
+  }
 
   @override
   void dispose() {
@@ -99,6 +148,33 @@ class _BookingFormPageState extends State<BookingFormPage> {
         centerTitle: true,
         backgroundColor: Colors.indigo,
         foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            tooltip: 'Ask AI',
+            onPressed: _openAi,
+            icon: const Icon(Icons.auto_awesome_outlined),
+          ),
+          IconButton(
+            tooltip: 'Services',
+            onPressed: _openServices,
+            icon: const Icon(Icons.room_service_outlined),
+          ),
+          IconButton(
+            tooltip: 'Profile',
+            onPressed: () {
+              Navigator.push<void>(
+                context,
+                MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
+              );
+            },
+            icon: const Icon(Icons.account_circle_outlined),
+          ),
+          IconButton(
+            tooltip: 'Log out',
+            onPressed: _logout,
+            icon: const Icon(Icons.logout),
+          ),
+        ],
       ),
       body: Container(
         color: Colors.grey.shade50,

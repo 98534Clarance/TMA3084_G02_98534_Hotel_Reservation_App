@@ -1,7 +1,24 @@
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:material_ui/material_ui.dart';
-import 'booking_form_page.dart';
+import 'package:flutter/foundation.dart';
+import 'screens/welcome_screen.dart';
 
-void main() => runApp(const MainApp());
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  await FirebaseAppCheck.instance.activate(
+    providerAndroid: kDebugMode
+        ? const AndroidDebugProvider()
+        : const AndroidPlayIntegrityProvider(),
+  );
+
+  runApp(const MainApp());
+}
 
 class MainApp extends StatelessWidget {
   const MainApp({super.key});
@@ -14,7 +31,7 @@ class MainApp extends StatelessWidget {
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
       ),
-      home: const BookingFormPage(),
+      home: const WelcomeScreen(),
     );
   }
 }
