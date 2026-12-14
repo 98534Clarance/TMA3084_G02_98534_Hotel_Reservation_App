@@ -1,9 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hotel_reservation_app/screens/login_screen.dart';
+import 'package:hotel_reservation_app/screens/map_screen.dart';
 import 'package:hotel_reservation_app/screens/register_screen.dart';
+import 'package:hotel_reservation_app/models/hotel.dart';
 
 class WelcomeScreen extends StatelessWidget {
-  const WelcomeScreen({super.key});
+  const WelcomeScreen({super.key, this.hotelsStream});
+
+  final Stream<List<Hotel>>? hotelsStream;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +60,18 @@ class WelcomeScreen extends StatelessWidget {
                     ),
                     icon: const Icon(Icons.login),
                     label: const Text('Login'),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    key: const ValueKey('welcome-map'),
+                    onPressed: () => Navigator.push<void>(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => MapScreen(hotelsStream: hotelsStream),
+                      ),
+                    ),
+                    icon: const Icon(Icons.map_outlined),
+                    label: const Text('Hotel Map'),
                   ),
                 ],
               ),

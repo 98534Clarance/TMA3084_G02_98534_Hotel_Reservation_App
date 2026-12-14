@@ -17,6 +17,7 @@ A Flutter hotel reservation app for TMA3084 Software Engineering Laboratory, wit
 - A highlighted booking introduction and grouped guest, stay-preference, and policy sections.
 - Room list showing the selected preference expanded, with room prices displayed per night.
 - A styled stay summary showing the selected check-in date and guest count.
+- MapTiler hotel map with place search, a marker, map controls, and GPS location.
 - Animated success banner, room-panel expansion, and booking-summary fade-in.
 - Separate widget examples for input controls, dialogs, bottom sheets, expansion panels, and snack bars.
 
@@ -36,6 +37,34 @@ flutter run
 
 The app opens on a welcome screen with account creation and login options.
 
+### MapTiler key
+
+Before running the app, copy `.env.example` to `.env` in the project root and
+replace `YOUR_API_KEY` with your MapTiler key:
+
+```shell
+Copy-Item .env.example .env
+```
+
+The map is available from the welcome screen. The `.env` file is listed in
+`.gitignore`; keep your real key there and never commit it. The key is included
+in the built app, so restrict its usage and quota in MapTiler for production.
+
+### Hotel map data
+
+The map reads documents from the Firestore `hotels` collection. Add one
+document per hotel with a name and numeric coordinates, for example:
+
+```text
+name: "Example Hotel"
+latitude: 1.46829
+longitude: 110.42905
+```
+
+The Firestore rules allow public reads of hotel locations and deny client
+writes. Add or edit hotel documents in Firebase Console, then deploy the rules
+with the Firebase CLI command below.
+
 ## Firebase Realtime Database and Cloud Firestore
 
 Enable both Realtime Database and Cloud Firestore for the Firebase project.
@@ -44,9 +73,14 @@ The Services screen's database menu switches between the two backends:
 
 - Realtime Database stores services at `services/{uid}/{serviceId}`.
 - Cloud Firestore stores services at `users/{uid}/services/{serviceId}`.
+- Confirmed bookings are stored at `users/{uid}/bookings/{bookingId}` when the
+  user submits the completed booking form. Records include guest details,
+  check-in, guest count, room preference, price per night, breakfast choice,
+  creation time, and status (`confirmed`).
 
-Both backends use UID-scoped security rules. Deploy the rules from the project
-root with the Firebase CLI:
+Service and booking records use UID-scoped security rules; hotel locations are
+public and read-only in the app. Deploy the rules from the project root with
+the Firebase CLI:
 
 ```shell
 firebase deploy --only database,firestore:rules
@@ -85,9 +119,50 @@ The report is written to `coverage/lcov.info`. If coverage collection reports th
 flutter test --coverage --concurrency=1
 ```
 
+The map navigation integration test runs on a connected Android emulator or
+device:
+
+```shell
+flutter test integration_test/map_flow_test.dart -d emulator-5554
+```
+
+Replace `emulator-5554` with the device ID shown by `flutter devices`.
+
 ## Continuous integration
 
-The GitHub Actions workflow runs on pushes and pull requests targeting `main`. It installs dependencies, runs `flutter analyze` and `flutter test --coverage`, and fails if line coverage is below 60%. The coverage report is uploaded as the `coverage-report` artifact.
+The GitHub Actions workflow runs analysis and tests on pushes and pull
+requests targeting `main`, and fails if line coverage is below 60%. It also
+builds and attaches a signed APK and app bundle to a GitHub Release when a
+matching `v*` tag is pushed. The tag version must match the version in
+`pubspec.yaml`.
+
+For release builds, create an upload keystore and keep it out of Git. Put
+`key.properties` in `android/` and the keystore file in `android/app/`. The
+properties file should contain `storePassword`, `keyPassword`, `keyAlias`, and
+`storeFile=upload-keystore.jks`. For GitHub Actions, add repository secrets
+named `KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_PASSWORD`, `KEY_ALIAS`, and
+`MAPTILER_KEY`. The workflow restores these files only on the runner. Never
+commit the keystore, `key.properties`, or `.env`.
+
+Create the keystore once with:
+
+```shell
+keytool -genkey -v -keystore android\app\upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+```
+
+In PowerShell, convert the keystore to the value for the `KEYSTORE_BASE64`
+repository secret with:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("android\app\upload-keystore.jks"))
+```
+
+Treat that output like a password; add it directly as a GitHub Actions secret
+and do not paste it into source files, screenshots, or chat.
+
+With `pubspec.yaml` set to `1.0.0+1`, push the `v1.0.0` tag to start the
+release job. The generated APK and AAB are attached to the GitHub Release and
+also uploaded as the `release-files` workflow artifact.
 
 ## Project structure
 

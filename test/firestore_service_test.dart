@@ -6,6 +6,24 @@ import 'package:hotel_reservation_app/models/service_item.dart';
 import 'package:hotel_reservation_app/services/firestore_service.dart';
 
 void main() {
+  test('watches hotel names and coordinates from Firestore', () async {
+    final firestore = FakeFirebaseFirestore();
+    final service = FirestoreService(firestore: firestore);
+    await firestore.collection('hotels').doc('stay-easy').set({
+      'name': 'StayEasy Hotel',
+      'latitude': 1.46829,
+      'longitude': 110.42905,
+    });
+
+    final hotels = await service.watchHotels().first;
+
+    expect(hotels, hasLength(1));
+    expect(hotels.single.id, 'stay-easy');
+    expect(hotels.single.name, 'StayEasy Hotel');
+    expect(hotels.single.latitude, 1.46829);
+    expect(hotels.single.longitude, 110.42905);
+  });
+
   test('streams and performs user-scoped Firestore service CRUD', () async {
     final firestore = FakeFirebaseFirestore();
     final repository = FirestoreService(firestore: firestore);
