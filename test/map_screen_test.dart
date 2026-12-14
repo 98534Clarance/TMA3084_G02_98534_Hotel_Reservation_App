@@ -92,4 +92,49 @@ void main() {
     );
     expect(find.byKey(const ValueKey('place-search-input')), findsOneWidget);
   });
+
+  testWidgets('retries hotel loading after the stream fails', (tester) async {
+    dotenv.loadFromString(envString: 'MAPTILER_KEY=test-key');
+    const hotel = Hotel(
+      id: 'hotel-2',
+      name: 'Recovered Hotel',
+      latitude: 1.46829,
+      longitude: 110.42905,
+    );
+    var streamRequests = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MapScreen(
+          hotelsStreamFactory: () {
+            streamRequests++;
+            if (streamRequests == 1) {
+              return Stream<List<Hotel>>.error(
+                Exception('Firestore unavailable'),
+              );
+            }
+            return Stream.value(const [hotel]);
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not load hotels: Exception: Firestore unavailable'),
+      findsOneWidget,
+    );
+    expect(find.text('Retry'), findsOneWidget);
+    expect(streamRequests, 1);
+
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(streamRequests, 2);
+    expect(find.text('1 hotel markers loaded.'), findsOneWidget);
+    expect(
+      find.byTooltip('Recovered Hotel\nLatitude: 1.46829\nLongitude: 110.42905'),
+      findsOneWidget,
+    );
+  });
 }

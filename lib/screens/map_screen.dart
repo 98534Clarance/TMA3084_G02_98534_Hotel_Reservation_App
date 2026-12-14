@@ -8,9 +8,10 @@ import 'package:material_ui/material_ui.dart';
 final mapTilerKey = dotenv.env['MAPTILER_KEY'] ?? '';
 
 class MapScreen extends StatefulWidget {
-  const MapScreen({super.key, this.hotelsStream});
+  const MapScreen({super.key, this.hotelsStream, this.hotelsStreamFactory});
 
   final Stream<List<Hotel>>? hotelsStream;
+  final Stream<List<Hotel>> Function()? hotelsStreamFactory;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -20,7 +21,7 @@ class _MapScreenState extends State<MapScreen> {
   static const _fcSit = LatLng(1.46829, 110.42905);
 
   late final MapController _map;
-  late final Stream<List<Hotel>> _hotelsStream;
+  late Stream<List<Hotel>> _hotelsStream;
   final _searchController = TextEditingController();
   LatLng? _userLocation;
   bool _isWorking = false;
@@ -29,7 +30,7 @@ class _MapScreenState extends State<MapScreen> {
   void initState() {
     super.initState();
     _map = MapController();
-    _hotelsStream = widget.hotelsStream ?? FirestoreService().watchHotels();
+    _hotelsStream = _createHotelsStream();
   }
 
   @override
@@ -162,6 +163,16 @@ class _MapScreenState extends State<MapScreen> {
     return '${snapshot.data!.length} hotel markers loaded.';
   }
 
+  Stream<List<Hotel>> _createHotelsStream() {
+    return widget.hotelsStreamFactory?.call() ??
+        widget.hotelsStream ??
+        FirestoreService().watchHotels();
+  }
+
+  void _retryHotels() {
+    setState(() => _hotelsStream = _createHotelsStream());
+  }
+
   Widget _mapButton(String label, String tooltip, VoidCallback? action) {
     return Tooltip(
       message: tooltip,
@@ -262,6 +273,11 @@ class _MapScreenState extends State<MapScreen> {
                       ),
                     ),
                     Text(_hotelStatus(snapshot)),
+                    if (snapshot.hasError)
+                      ElevatedButton(
+                        onPressed: _retryHotels,
+                        child: const Text('Retry'),
+                      ),
                     Wrap(
                       alignment: WrapAlignment.center,
                       spacing: 4,
