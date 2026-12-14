@@ -1,18 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:hotel_reservation_app/models/booking.dart';
 import 'package:hotel_reservation_app/firebase_ai_service.dart';
 import 'package:hotel_reservation_app/screens/ai_screen.dart';
 import 'package:hotel_reservation_app/screens/login_screen.dart';
 import 'package:hotel_reservation_app/screens/profile_screen.dart';
 import 'package:hotel_reservation_app/screens/service_page.dart';
+import 'package:hotel_reservation_app/screens/booking_confirmation_page.dart';
 import 'package:hotel_reservation_app/services/auth_service.dart';
+import 'package:hotel_reservation_app/services/firestore_service.dart';
 
 import 'validators.dart';
 import 'room_type.dart';
-import 'room_list_page.dart';
 
 class BookingFormPage extends StatefulWidget {
-  const BookingFormPage({super.key});
+  const BookingFormPage({super.key, this.firestoreService, this.userId});
+
+  final FirestoreService? firestoreService;
+  final String? userId;
 
   @override
   State<BookingFormPage> createState() => _BookingFormPageState();
@@ -32,6 +37,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
   String? _dateError;
   String? _policyError;
   bool _showSuccessBanner = false;
+  bool _isSubmitting = false;
 
   void _openServices() {
     final userId = AuthService().currentUser?.uid;
@@ -97,7 +103,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
   }
 
   Future<void> _submit() async {
-    if (_showSuccessBanner) return;
+    if (_isSubmitting || _showSuccessBanner) return;
 
     final formIsValid = _formKey.currentState!.validate();
     final dateError = validateCheckIn(_checkIn);
@@ -111,26 +117,62 @@ class _BookingFormPageState extends State<BookingFormPage> {
     if (!formIsValid || dateError != null || policyError != null) return;
 
     final guest = _nameController.text.trim();
-    final checkInText = MaterialLocalizations.of(
-      context,
-    ).formatShortDate(_checkIn!);
+    final userId = widget.userId ?? AuthService().currentUser?.uid;
+    if (userId == null || userId.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please sign in again.')));
+      return;
+    }
 
-    setState(() => _showSuccessBanner = true);
+    final selectedRoom = buildRooms(
+      _room,
+    ).firstWhere((room) => room.preference == _room);
+    final booking = Booking(
+      guestName: guest,
+      phoneNumber: _phoneController.text.trim(),
+      checkIn: _checkIn!,
+      guests: _guests.round(),
+      roomPreference: _room.name,
+      pricePerNight: selectedRoom.pricePerNight,
+      breakfastIncluded: _breakfast,
+    );
+
+    setState(() => _isSubmitting = true);
+    final String bookingId;
+    try {
+      bookingId = await (widget.firestoreService ?? FirestoreService())
+          .createBooking(userId, booking);
+    } on FirebaseException catch (error) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Could not save your booking: ${error.message ?? error.code}',
+          ),
+        ),
+      );
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _isSubmitting = false;
+      _showSuccessBanner = true;
+    });
     await Future<void>.delayed(const Duration(milliseconds: 400));
     if (!mounted) return;
 
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text('Booking saved for $guest')));
+    ).showSnackBar(SnackBar(content: Text('Booking confirmed for $guest')));
 
     await Navigator.push<void>(
       context,
-      MaterialPageRoute(
-        builder: (_) => RoomListPage(
-          preferred: _room,
-          guests: _guests.round(),
-          checkIn: checkInText,
-        ),
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            BookingConfirmationPage(booking: booking, bookingId: bookingId),
       ),
     );
 
@@ -196,7 +238,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
                   alignment: Alignment.center,
                   clipBehavior: Clip.hardEdge,
                   child: Text(
-                    'Form Submitted Successfully',
+                    'Booking Confirmed',
                     style: TextStyle(color: Colors.indigo.shade900),
                   ),
                 ),
@@ -372,8 +414,10 @@ class _BookingFormPageState extends State<BookingFormPage> {
 
                 FilledButton.icon(
                   icon: const Icon(Icons.hotel_class),
-                  onPressed: _showSuccessBanner ? null : _submit,
-                  label: const Text('Reserve'),
+                  onPressed: _isSubmitting || _showSuccessBanner
+                      ? null
+                      : _submit,
+                  label: Text(_isSubmitting ? 'Saving...' : 'Reserve'),
                 ),
               ],
             ),

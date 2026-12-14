@@ -20,6 +20,7 @@ void main() {
     expect(find.text('Welcome to StayEasy'), findsOneWidget);
     expect(find.text('New User Account'), findsOneWidget);
     expect(find.text('Login'), findsOneWidget);
+    expect(find.byKey(const ValueKey('welcome-map')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('welcome-register')));
     await tester.pumpAndSettle();
